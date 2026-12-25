@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -187,7 +189,7 @@ private fun YahveMusicApp(
         Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp)
                 ) {
                     Spacer(Modifier.height(26.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
