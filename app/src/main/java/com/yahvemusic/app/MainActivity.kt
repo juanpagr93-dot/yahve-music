@@ -624,6 +624,13 @@ private fun PodcastsScreen(
     favorites: List<PodcastEpisode>,
     onToggleFavorite: (PodcastEpisode) -> Unit
 ) {
+    val context = LocalContext.current
+    var directoryQuery by remember { mutableStateOf("") }
+    var directoryResults by remember { mutableStateOf<List<PodcastDirectoryEntry>>(emptyList()) }
+    var directoryStatus by remember { mutableStateOf("Busca podcasts por nombre, autor o tema.") }
+    var directoryLoading by remember { mutableStateOf(false) }
+    val directoryScope = rememberCoroutineScope()
+    val directoryRepository = remember { PodcastDirectoryRepository() }
     var feedUrl by remember { mutableStateOf("") }
     var feedTitle by remember { mutableStateOf("Podcasts") }
     var episodes by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
@@ -632,9 +639,77 @@ private fun PodcastsScreen(
     val scope = rememberCoroutineScope()
     val repository = remember { PodcastRepository() }
 
-    SectionTitle("Podcasts")
+    SectionTitle("Descubrir podcasts")
+    Spacer(Modifier.height(7.dp))
+    Text("Busca programas en el directorio de Apple Podcasts. Cuando exista un feed público, podrás cargar sus episodios aquí.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(9.dp))
+    OutlinedTextField(
+        value = directoryQuery,
+        onValueChange = { directoryQuery = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Nombre, autor o tema") },
+        placeholder = { Text("Ej. historia, ciencia, fe, música") },
+        singleLine = true
+    )
+    Spacer(Modifier.height(7.dp))
+    Button(
+        onClick = {
+            directoryScope.launch {
+                directoryLoading = true
+                directoryStatus = "Buscando podcasts…"
+                directoryResults = emptyList()
+                try {
+                    directoryResults = directoryRepository.search(directoryQuery)
+                    directoryStatus = if (directoryResults.isEmpty()) "No se encontraron podcasts." else "${directoryResults.size} programas encontrados."
+                } catch (error: Exception) {
+                    directoryStatus = error.message ?: "No se pudo consultar el directorio."
+                } finally {
+                    directoryLoading = false
+                }
+            }
+        },
+        enabled = directoryQuery.trim().length >= 2 && !directoryLoading,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+    ) {
+        if (directoryLoading) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        else Text("Buscar podcasts")
+    }
+    Spacer(Modifier.height(7.dp))
+    Text(directoryStatus, color = Muted, fontSize = 11.sp)
+    directoryResults.forEach { podcast ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                .background(Panel, RoundedCornerShape(12.dp)).padding(9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (podcast.artworkUrl.isNotBlank()) {
+                AsyncImage(model = podcast.artworkUrl, contentDescription = "Portada de ${podcast.title}", modifier = Modifier.size(58.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 9.dp)) {
+                Text(podcast.title, color = Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(podcast.author, color = Muted, fontSize = 10.sp, maxLines = 1)
+                if (podcast.feedUrl.isBlank()) Text("Sin RSS público disponible", color = Muted, fontSize = 9.sp)
+            }
+            if (podcast.feedUrl.isNotBlank()) {
+                Button(
+                    onClick = { feedUrl = podcast.feedUrl },
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                ) { Text("Usar RSS", fontSize = 10.sp) }
+            } else if (podcast.storeUrl.isNotBlank()) {
+                Button(
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(podcast.storeUrl))) },
+                    colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Gold),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                ) { Text("Abrir", fontSize = 10.sp) }
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    SectionTitle("Agregar por RSS")
     Spacer(Modifier.height(8.dp))
-    Text("Agrega una fuente RSS. Solo aparecerán episodios que incluyan un enlace directo de audio.", color = Muted, fontSize = 12.sp)
+    Text("También puedes pegar cualquier feed RSS público. Solo aparecerán episodios con enlace directo de audio.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(12.dp))
     OutlinedTextField(
         value = feedUrl,
