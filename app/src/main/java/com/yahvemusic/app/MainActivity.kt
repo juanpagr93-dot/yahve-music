@@ -438,6 +438,23 @@ private fun YouTubeScreen() {
         placeholder = { Text(if (contentType == "music") "Ej. Marcos Witt, adoración..." else "Ej. teología bíblica...") },
         singleLine = true
     )
+    Spacer(Modifier.height(7.dp))
+    Text("Prueba estas búsquedas", color = Muted, fontSize = 10.sp)
+    val quickSuggestions = if (contentType == "music") {
+        listOf("Adoración en español", "Alabanza cristiana", "Himnos cristianos")
+    } else {
+        listOf("Podcast de teología", "Estudios bíblicos", "Predicaciones cristianas")
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        quickSuggestions.forEach { suggestion ->
+            Button(
+                onClick = { query = suggestion },
+                modifier = Modifier.weight(1f),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 5.dp, vertical = 7.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Paper)
+            ) { Text(suggestion, fontSize = 9.sp, maxLines = 2) }
+        }
+    }
     Spacer(Modifier.height(8.dp))
     Button(
         onClick = {
