@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val youtubeApiKey = providers.gradleProperty("YOUTUBE_API_KEY").orElse("").get()
+
 android {
     namespace = "com.yahvemusic.app"
     compileSdk = 35
@@ -14,7 +16,7 @@ android {
         targetSdk = 35
         versionCode = 8
         versionName = "0.9.0"
-        buildConfigField("String", "YOUTUBE_API_KEY", "\"${providers.gradleProperty(\"YOUTUBE_API_KEY\").orElse(\"\").get()}\"")
+        buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeApiKey\"")
     }
 
     buildFeatures {
