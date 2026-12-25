@@ -40,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -247,6 +248,45 @@ private fun YahveMusicApp(
 
 @Composable
 private fun HomeScreen() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var updateStatus by remember { mutableStateOf("Comprobando actualizaciones…") }
+    var updateUrl by remember { mutableStateOf<String?>(null) }
+    var latestVersion by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(false) }
+
+    suspend fun checkForUpdate() {
+        checking = true
+        updateStatus = "Buscando la última versión…"
+        try {
+            val installedVersion = context.packageManager
+                .getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
+            val release = UpdateRepository().latestRelease()
+            latestVersion = release.version
+            updateUrl = release.apkUrl
+            val installed = installedVersion.split(".").mapNotNull { it.toIntOrNull() }
+            val latest = release.version.split(".").mapNotNull { it.toIntOrNull() }
+            val newer = (0 until maxOf(installed.size, latest.size)).firstNotNullOfOrNull { i ->
+                val a = installed.getOrElse(i) { 0 }
+                val b = latest.getOrElse(i) { 0 }
+                if (a == b) null else b > a
+            } ?: false
+            updateStatus = if (newer) {
+                "Nueva versión ${release.version} disponible (instalada: $installedVersion)."
+            } else {
+                "Tienes la versión más reciente: $installedVersion."
+            }
+            if (!newer) updateUrl = null
+        } catch (error: Exception) {
+            updateStatus = error.message ?: "No se pudo comprobar la actualización."
+            updateUrl = null
+        } finally {
+            checking = false
+        }
+    }
+
+    LaunchedEffect(Unit) { checkForUpdate() }
+
     Text("MÚSICA QUE EDIFICA", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
     Spacer(Modifier.height(10.dp))
     Text("Adora.\nConecta.\nPermanece.", color = Paper, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
@@ -274,6 +314,29 @@ private fun HomeScreen() {
     CategoryTile("Instrumental", "Música para orar y meditar", Modifier.fillMaxWidth())
     Spacer(Modifier.height(18.dp))
     Text("Tu próximo momento de adoración comienza aquí.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(22.dp))
+    SectionTitle("Actualizaciones")
+    Spacer(Modifier.height(7.dp))
+    Text(updateStatus, color = if (updateUrl != null) Gold else Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(8.dp))
+    if (updateUrl != null) {
+        Button(
+            onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl)))
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+        ) { Text("Descargar actualización ${latestVersion ?: ""}") }
+    }
+    Button(
+        onClick = { scope.launch { checkForUpdate() } },
+        enabled = !checking,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Paper)
+    ) {
+        if (checking) CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Gold, strokeWidth = 2.dp)
+        else Text("Comprobar actualizaciones")
+    }
 }
 
 @Composable
