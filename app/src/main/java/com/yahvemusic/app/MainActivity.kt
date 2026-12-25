@@ -355,8 +355,27 @@ private fun ExploreScreen(
 
     SectionTitle("Catálogo musical")
     Spacer(Modifier.height(8.dp))
-    Text("Audios de Internet Archive con licencias abiertas identificadas en sus metadatos.", color = Muted, fontSize = 12.sp)
+    Text("Busca música de distintos géneros, épocas e idiomas. Se reproducen grabaciones con licencias abiertas compatibles.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(12.dp))
+    Text("Explora por género y estilo", color = Muted, fontSize = 11.sp)
+    Spacer(Modifier.height(7.dp))
+    val broadCategories = listOf(
+        "Pop y rock", "Jazz y blues", "Música clásica",
+        "Gospel e himnos", "Instrumental", "Música del mundo"
+    )
+    broadCategories.chunked(3).forEach { categoryRow ->
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+            categoryRow.forEach { category ->
+                Button(
+                    onClick = { query = category },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 5.dp, vertical = 7.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Paper)
+                ) { Text(category, fontSize = 10.sp, maxLines = 2) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+    }
     OutlinedTextField(
         value = query,
         onValueChange = { query = it },
@@ -406,7 +425,7 @@ private fun ExploreScreen(
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text("Fuente: Internet Archive. Revisa la licencia original antes de reutilizar o distribuir cualquier grabación.", color = Muted, fontSize = 10.sp)
+        Text("Fuente: Internet Archive. Consulta la ficha y las condiciones de la licencia antes de reutilizar o distribuir una grabación.", color = Muted, fontSize = 10.sp)
     }
 }
 
