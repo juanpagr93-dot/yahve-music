@@ -13,11 +13,13 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 8
-        versionName = "0.8.0"
+        versionName = "0.9.0"
+        buildConfigField("String", "YOUTUBE_API_KEY", "\"${providers.gradleProperty(\"YOUTUBE_API_KEY\").orElse(\"\").get()}\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -39,6 +41,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     // Playback engine and Android media session foundation.
     implementation("androidx.media3:media3-exoplayer:1.5.1")
