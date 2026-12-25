@@ -2,13 +2,22 @@
 
 Aplicación Android cristiana en español. Proyecto original e independiente.
 
-## Estado actual — 0.6.0
+## Descargas
+
+- **[Descargar APK para Android](https://github.com/juanpagr93-dot/yahve-music/releases/download/android-latest/app-debug.apk)** — enlace estable a la última compilación publicada automáticamente.
+- **iOS: próximamente.** Todavía no existe una versión para iPhone ni un enlace de App Store/TestFlight. Consulta el avance en este repositorio.
+
+Repositorio: https://github.com/juanpagr93-dot/yahve-music
+
+## Estado actual — 0.7.0
 
 La aplicación está en fase de desarrollo. Incluye:
 
 - Base Android con Kotlin y Jetpack Compose.
 - Interfaz en español con identidad visual negro, dorado y blanco.
-- Navegación entre Inicio, Explorar, Biblioteca y Podcasts.
+- Navegación entre Inicio, Explorar, Biblioteca, Podcasts y Biblia.
+- Sección Biblia con consulta de pasajes en Reina-Valera 1960 (RVR1960), mediante Bible Gateway.
+- Búsqueda de referencias bíblicas y accesos rápidos a lecturas sugeridas.
 - Motor Media3 (ExoPlayer) y servicio Android MediaSession.
 - Interfaz conectada al servicio mediante MediaController.
 - Lector de feeds RSS de podcasts: permite introducir una URL, consultar episodios y mostrar los que publican un enlace directo de audio.
@@ -20,15 +29,21 @@ La aplicación está en fase de desarrollo. Incluye:
 - Filtro de resultados a grabaciones cuya ficha declara dominio público o licencias Creative Commons BY / BY-SA.
 - Reproducción mediante ExoPlayer y opción de guardar resultados como favoritos.
 - Opción para añadir los episodios favoritos a una lista y reproducir el primer episodio disponible.
-- GitHub Actions configurado para compilar un APK de depuración y publicarlo como artefacto.
+- GitHub Actions configurado para compilar el APK y publicar la última compilación en una versión de GitHub Releases.
+
+## Biblia RVR1960
+
+La sección Biblia permite escribir una referencia (por ejemplo, Juan 3:16 o Romanos 8) y abrirla en Reina-Valera 1960. El texto se consulta en Bible Gateway. YAHVÉ MUSIC no incluye una copia local del texto completo de RVR1960; su disponibilidad y uso están sujetos a las condiciones del proveedor y a los derechos de la traducción.
 
 ## Límites actuales
 
 - El catálogo es un buscador externo de grabaciones abiertas; no es un catálogo comercial ni garantiza que todas las grabaciones sean de música cristiana.
 - La disponibilidad y reproducción dependen de Internet Archive y de la accesibilidad del archivo. La licencia se muestra para orientar la consulta; debe revisarse la ficha original antes de reutilizar una grabación.
-- Las descargas y la sincronización de cuenta están pendientes.
+- Las descargas musicales dentro de la aplicación y la sincronización de cuenta están pendientes.
 - La reproducción depende de que el feed RSS y el servidor permitan el acceso directo al audio. La aplicación no descarga ni desbloquea contenido protegido.
-- La compilación y las pruebas en un dispositivo Android deben confirmarse en cada versión.
+- La lectura bíblica requiere conexión a Internet y se abre en un servicio externo.
+- La aplicación iOS todavía no está desarrollada ni publicada.
+- La compilación automática no sustituye las pruebas en dispositivos Android físicos.
 
 ## Requisitos
 
@@ -45,15 +60,7 @@ gradle assembleDebug
 
 APK esperado: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Cada push a `main` y cada pull request ejecuta la compilación automática. El APK de depuración se publica como artefacto de GitHub Actions cuando el trabajo termina correctamente.
-
-## Próximas etapas
-
-1. Validar la compilación y corregir errores de integración.
-2. Mejorar compatibilidad con variantes RSS/Atom y metadatos de episodios.
-3. Ampliar las listas con edición individual de episodios y controles de reproducción.
-4. Ampliar el catálogo con fuentes adicionales y mostrar atribución/licencia con mayor detalle.
-5. Añadir pruebas automatizadas y validar reproducción en dispositivo físico.
+Cada push a `main` ejecuta la compilación automática. Si termina correctamente, el APK se publica en el enlace estable de descargas de Android indicado arriba.
 
 ## Identidad
 
@@ -62,3 +69,7 @@ Cada push a `main` y cada pull request ejecuta la compilación automática. El A
 - Idioma inicial: español
 - Diseño: negro, dorado y blanco
 - Publicidad: ninguna
+
+## iOS
+
+La versión para iPhone está pendiente. Este proyecto actualmente contiene únicamente la aplicación Android; el enlace de iOS se publicará cuando exista una versión compilada, probada y distribuible.
