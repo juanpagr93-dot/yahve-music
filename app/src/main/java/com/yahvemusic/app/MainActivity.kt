@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Pause
@@ -66,11 +67,15 @@ class MainActivity : ComponentActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController by mutableStateOf<MediaController?>(null)
     private var playbackState by mutableStateOf("Conecta una fuente autorizada para reproducir")
+    private lateinit var favoritesStore: FavoritesStore
+    private var favoriteEpisodes by mutableStateOf<List<PodcastEpisode>>(emptyList())
 
     private val mainExecutor = Executor { command -> runOnUiThread(command) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        favoritesStore = FavoritesStore(applicationContext)
+        favoriteEpisodes = favoritesStore.getAll()
         connectPlaybackService()
         setContent {
             YahveMusicApp(
@@ -81,6 +86,10 @@ class MainActivity : ComponentActivity() {
                     if (player != null && player.mediaItemCount > 0) {
                         if (player.isPlaying) player.pause() else player.play()
                     }
+                },
+                favoriteEpisodes = favoriteEpisodes,
+                onToggleFavorite = { episode ->
+                    favoriteEpisodes = favoritesStore.toggle(episode)
                 },
                 onPlayEpisode = { episode ->
                     mediaController?.let { controller ->
@@ -141,7 +150,9 @@ private fun YahveMusicApp(
     player: Player?,
     playbackState: String,
     onPlayPause: () -> Unit,
-    onPlayEpisode: (PodcastEpisode) -> Unit
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    favoriteEpisodes: List<PodcastEpisode>,
+    onToggleFavorite: (PodcastEpisode) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     MaterialTheme {
@@ -162,8 +173,16 @@ private fun YahveMusicApp(
                     when (selectedTab) {
                         0 -> HomeScreen()
                         1 -> ExploreScreen()
-                        2 -> LibraryScreen()
-                        else -> PodcastsScreen(onPlayEpisode)
+                        2 -> LibraryScreen(
+                            favorites = favoriteEpisodes,
+                            onPlayEpisode = onPlayEpisode,
+                            onRemoveFavorite = onToggleFavorite
+                        )
+                        else -> PodcastsScreen(
+                            onPlayEpisode = onPlayEpisode,
+                            favorites = favoriteEpisodes,
+                            onToggleFavorite = onToggleFavorite
+                        )
                     }
                 }
                 MiniPlayer(
@@ -232,18 +251,38 @@ private fun ExploreScreen() {
 }
 
 @Composable
-private fun LibraryScreen() {
+private fun LibraryScreen(
+    favorites: List<PodcastEpisode>,
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    onRemoveFavorite: (PodcastEpisode) -> Unit
+) {
     SectionTitle("Tu biblioteca")
     Spacer(Modifier.height(8.dp))
-    Text("Aquí estarán tus favoritos y listas personales.", color = Muted)
+    Text("Tus episodios favoritos se guardan en este dispositivo.", color = Muted)
     Spacer(Modifier.height(18.dp))
-    CategoryTile("Favoritos", "Tus canciones guardadas", Modifier.fillMaxWidth())
-    Spacer(Modifier.height(10.dp))
-    CategoryTile("Mis listas", "Organiza tu música", Modifier.fillMaxWidth())
+    SectionTitle("Favoritos · " + favorites.size)
+    if (favorites.isEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        Text("Todavía no guardas episodios. Entra a Podcasts y toca el corazón de un episodio.", color = Muted, fontSize = 12.sp)
+    } else {
+        favorites.forEach { episode ->
+            Spacer(Modifier.height(9.dp))
+            PodcastEpisodeTile(
+                episode = episode,
+                isFavorite = true,
+                onClick = { onPlayEpisode(episode) },
+                onToggleFavorite = { onRemoveFavorite(episode) }
+            )
+        }
+    }
 }
 
 @Composable
-private fun PodcastsScreen(onPlayEpisode: (PodcastEpisode) -> Unit) {
+private fun PodcastsScreen(
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    favorites: List<PodcastEpisode>,
+    onToggleFavorite: (PodcastEpisode) -> Unit
+) {
     var feedUrl by remember { mutableStateOf("") }
     var feedTitle by remember { mutableStateOf("Podcasts") }
     var episodes by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
@@ -300,18 +339,28 @@ private fun PodcastsScreen(onPlayEpisode: (PodcastEpisode) -> Unit) {
         SectionTitle(feedTitle)
         episodes.forEach { episode ->
             Spacer(Modifier.height(9.dp))
-            PodcastEpisodeTile(episode = episode, onClick = { onPlayEpisode(episode) })
+            PodcastEpisodeTile(
+                episode = episode,
+                isFavorite = favorites.any { it.audioUrl == episode.audioUrl },
+                onClick = { onPlayEpisode(episode) },
+                onToggleFavorite = { onToggleFavorite(episode) }
+            )
         }
     }
 }
 
 @Composable
-private fun PodcastEpisodeTile(episode: PodcastEpisode, onClick: () -> Unit) {
+private fun PodcastEpisodeTile(
+    episode: PodcastEpisode,
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(Panel, RoundedCornerShape(15.dp))
-            .padding(14.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -322,6 +371,16 @@ private fun PodcastEpisodeTile(episode: PodcastEpisode, onClick: () -> Unit) {
             if (episode.description.isNotBlank()) {
                 Text(episode.description.take(130), color = Muted, fontSize = 11.sp, maxLines = 2)
             }
+        }
+        Button(
+            onClick = onToggleFavorite,
+            colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Gold),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(7.dp)
+        ) {
+            Icon(
+                if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = if (isFavorite) "Quitar de favoritos" else "Guardar en favoritos"
+            )
         }
         Button(
             onClick = onClick,
