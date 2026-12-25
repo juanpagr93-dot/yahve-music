@@ -72,11 +72,14 @@ class PodcastRepository {
                                     audioUrl = candidate
                                 }
                             } else if (insideItem && currentTag == "link" && audioUrl.isBlank()) {
-                                val candidate = parser.getAttributeValue(null, "href")
-                                    ?: parser.nextText().trim()
-                                if (candidate.startsWith("https://") || candidate.startsWith("http://")) {
-                                    val type = parser.getAttributeValue(null, "type").orEmpty()
-                                    if (type.startsWith("audio/")) audioUrl = candidate
+                                val href = parser.getAttributeValue(null, "href")
+                                val type = parser.getAttributeValue(null, "type").orEmpty()
+                                val relation = parser.getAttributeValue(null, "rel").orEmpty()
+                                val candidate = href ?: parser.nextText().trim()
+                                val isAudioLink = type.startsWith("audio/") ||
+                                    relation.equals("enclosure", ignoreCase = true)
+                                if (isAudioLink && (candidate.startsWith("https://") || candidate.startsWith("http://"))) {
+                                    audioUrl = candidate
                                 }
                             }
                         }
@@ -86,7 +89,7 @@ class PodcastRepository {
                                 if (insideItem) {
                                     when (currentTag) {
                                         "title" -> if (itemTitle.isBlank()) itemTitle = value
-                                        "description", "summary", "content:encoded" ->
+                                        "description", "summary", "encoded" ->
                                             if (itemDescription.isBlank()) itemDescription = value
                                         "pubdate", "published", "updated" ->
                                             if (itemDate.isBlank()) itemDate = value
