@@ -6,6 +6,8 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@drawable/ic_yahve_music"
+        android:roundIcon="@drawable/ic_yahve_music"
         android:label="YAHVÉ MUSIC"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
