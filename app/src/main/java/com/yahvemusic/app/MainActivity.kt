@@ -193,7 +193,11 @@ private fun YahveMusicApp(
                     Spacer(Modifier.height(28.dp))
                     when (selectedTab) {
                         0 -> HomeScreen()
-                        1 -> ExploreScreen()
+                        1 -> ExploreScreen(
+                            onPlayEpisode = onPlayEpisode,
+                            favorites = favoriteEpisodes,
+                            onToggleFavorite = onToggleFavorite
+                        )
                         2 -> LibraryScreen(
                             favorites = favoriteEpisodes,
                             playlists = playlists,
@@ -265,14 +269,72 @@ private fun HomeScreen() {
 }
 
 @Composable
-private fun ExploreScreen() {
-    SectionTitle("Explorar")
+private fun ExploreScreen(
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    favorites: List<PodcastEpisode>,
+    onToggleFavorite: (PodcastEpisode) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
+    var status by remember { mutableStateOf("Busca himnos, adoración, gospel o el nombre de un artista.") }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val repository = remember { OpenMusicCatalogRepository() }
+
+    SectionTitle("Catálogo musical")
     Spacer(Modifier.height(8.dp))
-    Text("Encuentra música por género, artista o estado de ánimo.", color = Muted)
-    Spacer(Modifier.height(20.dp))
-    listOf("Adoración contemporánea", "Alabanza congregacional", "Góspel", "Instrumental", "Música acústica", "Himnos").forEach {
-        CategoryTile(it, "Catálogo en preparación", Modifier.fillMaxWidth())
-        Spacer(Modifier.height(10.dp))
+    Text("Audios de Internet Archive con licencias abiertas identificadas en sus metadatos.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = query,
+        onValueChange = { query = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Canción, artista o estilo") },
+        placeholder = { Text("Ej. hymns, worship, gospel") },
+        singleLine = true
+    )
+    Spacer(Modifier.height(8.dp))
+    Button(
+        onClick = {
+            scope.launch {
+                loading = true
+                status = "Buscando audios y verificando licencias…"
+                results = emptyList()
+                try {
+                    results = repository.search(query)
+                    status = if (results.isEmpty()) {
+                        "No se encontraron audios compatibles con licencia abierta. Prueba otra búsqueda."
+                    } else {
+                        "Se encontraron ${results.size} audios con licencia abierta identificada."
+                    }
+                } catch (error: Exception) {
+                    status = error.message ?: "No se pudo consultar el catálogo."
+                } finally {
+                    loading = false
+                }
+            }
+        },
+        enabled = query.trim().length >= 2 && !loading,
+        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+    ) {
+        if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        else Text("Buscar música")
+    }
+    Spacer(Modifier.height(10.dp))
+    Text(status, color = Muted, fontSize = 11.sp)
+    if (results.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        results.forEach { track ->
+            Spacer(Modifier.height(9.dp))
+            PodcastEpisodeTile(
+                episode = track,
+                isFavorite = favorites.any { it.audioUrl == track.audioUrl },
+                onClick = { onPlayEpisode(track) },
+                onToggleFavorite = { onToggleFavorite(track) }
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Fuente: Internet Archive. Revisa la licencia original antes de reutilizar o distribuir cualquier grabación.", color = Muted, fontSize = 10.sp)
     }
 }
 
