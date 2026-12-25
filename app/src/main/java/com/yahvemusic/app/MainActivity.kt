@@ -319,10 +319,11 @@ private fun HomeScreen() {
     Spacer(Modifier.height(7.dp))
     Text(updateStatus, color = if (updateUrl != null) Gold else Muted, fontSize = 12.sp)
     Spacer(Modifier.height(8.dp))
-    if (updateUrl != null) {
+    val availableDownloadUrl = updateUrl
+    if (availableDownloadUrl != null) {
         Button(
             onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl)))
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(availableDownloadUrl)))
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
