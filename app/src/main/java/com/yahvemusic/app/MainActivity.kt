@@ -1,10 +1,10 @@
 package com.yahvemusic.app
 
+import android.content.ComponentName
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +20,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Podcasts
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -32,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +44,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.Executor
 
 private val Ink = Color(0xFF090909)
 private val Panel = Color(0xFF171717)
@@ -48,14 +57,69 @@ private val Muted = Color(0xFFAAA7A0)
 private val Paper = Color(0xFFF7F3E9)
 
 class MainActivity : ComponentActivity() {
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var mediaController by mutableStateOf<MediaController?>(null)
+    private var playbackState by mutableStateOf("Conecta una fuente autorizada para reproducir")
+
+    private val mainExecutor = Executor { command -> runOnUiThread(command) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { YahveMusicApp() }
+        connectPlaybackService()
+        setContent {
+            YahveMusicApp(
+                player = mediaController,
+                playbackState = playbackState,
+                onPlayPause = {
+                    val player = mediaController
+                    if (player != null && player.mediaItemCount > 0) {
+                        if (player.isPlaying) player.pause() else player.play()
+                    }
+                }
+            )
+        }
+    }
+
+    private fun connectPlaybackService() {
+        val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            try {
+                mediaController = future.get()
+                mediaController?.addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        playbackState = if (isPlaying) "Reproduciendo" else "En pausa"
+                    }
+
+                    override fun onPlaybackStateChanged(state: Int) {
+                        playbackState = when (state) {
+                            Player.STATE_BUFFERING -> "Cargando audio…"
+                            Player.STATE_READY -> if (mediaController?.isPlaying == true) "Reproduciendo" else "Listo para reproducir"
+                            Player.STATE_ENDED -> "Reproducción finalizada"
+                            else -> "Conecta una fuente autorizada para reproducir"
+                        }
+                    }
+                })
+            } catch (_: Exception) {
+                playbackState = "No se pudo conectar el reproductor"
+            }
+        }, mainExecutor)
+    }
+
+    override fun onDestroy() {
+        controllerFuture?.let(MediaController::releaseFuture)
+        mediaController = null
+        super.onDestroy()
     }
 }
 
 @Composable
-private fun YahveMusicApp() {
+private fun YahveMusicApp(
+    player: Player?,
+    playbackState: String,
+    onPlayPause: () -> Unit
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
@@ -79,7 +143,11 @@ private fun YahveMusicApp() {
                         else -> PodcastsScreen()
                     }
                 }
-                MiniPlayer()
+                MiniPlayer(
+                    player = player,
+                    playbackState = playbackState,
+                    onPlayPause = onPlayPause
+                )
                 NavigationBar(containerColor = Panel, contentColor = Gold) {
                     val items = listOf("Inicio", "Explorar", "Biblioteca", "Podcasts")
                     val icons = listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Podcasts)
@@ -185,7 +253,11 @@ private fun CategoryTile(title: String, subtitle: String, modifier: Modifier = M
 }
 
 @Composable
-private fun MiniPlayer() {
+private fun MiniPlayer(
+    player: Player?,
+    playbackState: String,
+    onPlayPause: () -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth().background(Color(0xFF211B10)).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -195,8 +267,19 @@ private fun MiniPlayer() {
         }
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text("YAHVÉ MUSIC", color = Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text("Selecciona contenido para comenzar", color = Muted, fontSize = 10.sp)
+            Text(playbackState, color = Muted, fontSize = 10.sp)
         }
-        Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir", tint = Gold)
+        Button(
+            onClick = onPlayPause,
+            enabled = player != null && player.mediaItemCount > 0,
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp)
+        ) {
+            Icon(
+                if (player?.isPlaying == true) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (player?.isPlaying == true) "Pausar" else "Reproducir",
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 }
