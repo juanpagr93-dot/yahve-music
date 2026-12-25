@@ -1,6 +1,8 @@
 package com.yahvemusic.app
 
 import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Podcasts
@@ -45,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -208,11 +212,12 @@ private fun YahveMusicApp(
                             onPlayEpisode = onPlayEpisode,
                             onRemoveFavorite = onToggleFavorite
                         )
-                        else -> PodcastsScreen(
+                        3 -> PodcastsScreen(
                             onPlayEpisode = onPlayEpisode,
                             favorites = favoriteEpisodes,
                             onToggleFavorite = onToggleFavorite
                         )
+                        else -> BibleScreen()
                     }
                 }
                 MiniPlayer(
@@ -221,8 +226,8 @@ private fun YahveMusicApp(
                     onPlayPause = onPlayPause
                 )
                 NavigationBar(containerColor = Panel, contentColor = Gold) {
-                    val items = listOf("Inicio", "Explorar", "Biblioteca", "Podcasts")
-                    val icons = listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Podcasts)
+                    val items = listOf("Inicio", "Explorar", "Biblioteca", "Podcasts", "Biblia")
+                    val icons = listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Podcasts, Icons.Default.MenuBook)
                     items.forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = selectedTab == index,
@@ -392,6 +397,37 @@ private fun LibraryScreen(
             )
         }
     }
+}
+
+@Composable
+private fun BibleScreen() {
+    val context = LocalContext.current
+    var reference by remember { mutableStateOf("Juan 3:16") }
+
+    fun openRvr60(passage: String) {
+        val url = "https://www.biblegateway.com/passage/?search=" + Uri.encode(passage) + "&version=RVR1960"
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+
+    SectionTitle("Biblia")
+    Spacer(Modifier.height(8.dp))
+    Text("Reina-Valera 1960 · RVR60", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(10.dp))
+    Text("Consulta pasajes y capítulos de la Biblia en español. La lectura se abre en Bible Gateway, que ofrece el texto RVR1960 bajo sus condiciones de uso.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(16.dp))
+    OutlinedTextField(value = reference, onValueChange = { reference = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Libro, capítulo o pasaje") }, placeholder = { Text("Ej. Romanos 8:28-39") }, singleLine = true)
+    Spacer(Modifier.height(10.dp))
+    Button(onClick = { openRvr60(reference.trim()) }, enabled = reference.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink), modifier = Modifier.fillMaxWidth()) { Text("Leer en Reina-Valera 1960") }
+    Spacer(Modifier.height(20.dp))
+    SectionTitle("Lecturas sugeridas")
+    Spacer(Modifier.height(10.dp))
+    listOf("Salmo 23", "Juan 1", "Mateo 5–7", "Romanos 8", "1 Corintios 13").forEach { passage ->
+        Button(onClick = { openRvr60(passage) }, modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp), colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Paper)) {
+            Text(passage, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text("La aplicación no almacena ni reproduce el texto completo de RVR1960. La lectura depende del servicio externo y de su conexión a Internet.", color = Muted, fontSize = 10.sp)
 }
 
 @Composable
