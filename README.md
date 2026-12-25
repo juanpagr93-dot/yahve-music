@@ -2,18 +2,26 @@
 
 Aplicación Android cristiana en español. Proyecto original e independiente.
 
-## Estado actual — 0.2.0
+## Estado actual — 0.3.0
 
-La aplicación está en fase de prototipo técnico. Incluye:
+La aplicación está en fase de desarrollo. Incluye:
 
 - Base Android con Kotlin y Jetpack Compose.
-- Navegación visual entre Inicio, Explorar, Biblioteca y Podcasts.
-- Identidad visual negro, dorado y blanco.
-- Dependencias Media3 (ExoPlayer y MediaSession).
-- Servicio Android `PlaybackService` preparado para alojar la sesión de reproducción.
-- Flujo de integración continua en GitHub Actions para compilar un APK de depuración.
+- Interfaz en español con identidad visual negro, dorado y blanco.
+- Navegación entre Inicio, Explorar, Biblioteca y Podcasts.
+- Motor Media3 (ExoPlayer) y servicio Android MediaSession.
+- Interfaz conectada al servicio mediante MediaController.
+- Lector de feeds RSS de podcasts: permite introducir una URL, consultar episodios y mostrar los que publican un enlace directo de audio.
+- Reproducción de episodios RSS mediante ExoPlayer cuando el enlace de audio es accesible y compatible.
+- GitHub Actions configurado para compilar un APK de depuración y publicarlo como artefacto.
 
-**Importante:** la interfaz actual es demostrativa. El reproductor todavía no está conectado a controles de pantalla ni a un catálogo de audio. No hay canciones disponibles, descargas, persistencia de favoritos ni sincronización de cuenta. El servicio Media3 es la base técnica, no una función de reproducción ya terminada.
+## Límites actuales
+
+- No incluye todavía un catálogo musical propio ni un proveedor de música integrado.
+- La sección Explorar y la Biblioteca siguen siendo demostrativas.
+- Los favoritos, listas personales, descargas y sincronización de cuenta están pendientes.
+- La reproducción depende de que el feed RSS y el servidor permitan el acceso directo al audio. La aplicación no descarga ni desbloquea contenido protegido.
+- La compilación y las pruebas en un dispositivo Android deben confirmarse en cada versión.
 
 ## Requisitos
 
@@ -34,11 +42,11 @@ Cada push a `main` y cada pull request ejecuta la compilación automática. El A
 
 ## Próximas etapas
 
-1. Conectar la interfaz a `PlaybackService` mediante `MediaController`.
-2. Añadir un catálogo con proveedores que autoricen la reproducción y el uso de sus metadatos.
-3. Implementar podcasts RSS con gestión de errores y carga asíncrona.
-4. Guardar favoritos y listas con Room o DataStore.
-5. Añadir pruebas automatizadas, validar en dispositivo físico y preparar distribución.
+1. Validar la compilación y corregir errores de integración.
+2. Mejorar compatibilidad con variantes RSS/Atom y metadatos de episodios.
+3. Implementar favoritos y listas persistentes.
+4. Construir un catálogo musical con fuentes y licencias verificadas.
+5. Añadir pruebas automatizadas y validar reproducción en dispositivo físico.
 
 ## Identidad
 
