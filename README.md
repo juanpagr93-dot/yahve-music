@@ -5,7 +5,7 @@ Aplicación Android cristiana en español. Proyecto original e independiente.
 ## Descargas
 
 - **[Descargar APK para Android](https://github.com/juanpagr93-dot/yahve-music/releases/download/android-latest/app-debug.apk)** — enlace estable a la última compilación publicada automáticamente.
-- **iOS: próximamente.** Todavía no existe una versión para iPhone ni un enlace de App Store/TestFlight. Consulta el avance en este repositorio.
+- **[Consultar disponibilidad para iOS](https://github.com/juanpagr93-dot/yahve-music#ios):** todavía no existe una versión para iPhone ni un enlace de descarga de App Store/TestFlight.
 
 Repositorio: https://github.com/juanpagr93-dot/yahve-music
 
