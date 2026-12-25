@@ -9,14 +9,16 @@ Aplicación Android cristiana en español. Proyecto original e independiente.
 
 Repositorio: https://github.com/juanpagr93-dot/yahve-music
 
-## Estado actual — 0.8.0
+## Estado actual — 0.9.0
 
 La aplicación está en fase de desarrollo. Incluye:
 
 - Base Android con Kotlin y Jetpack Compose.
 - Interfaz en español con identidad visual negro, dorado y blanco.
 - Navegación entre Inicio, Explorar, Biblioteca, Podcasts, YouTube y Biblia.
-- Sección YouTube para descubrir canciones cristianas y podcasts mediante búsquedas externas.
+- Sección YouTube conectada a YouTube Data API para buscar canciones y podcasts con miniaturas, título, canal y fecha.
+- Los resultados se abren en el reproductor oficial de YouTube.
+- La clave API se configura como secreto `YOUTUBE_API_KEY` en GitHub Actions; nunca debe escribirse directamente en el código.
 - Sugerencias temáticas de adoración, alabanza, himnos, estudios bíblicos, teología y predicaciones.
 - Apertura de resultados en la aplicación o sitio oficial de YouTube; no extrae ni descarga audio protegido.
 - Sección Biblia con consulta de pasajes en Reina-Valera 1960 (RVR1960), mediante Bible Gateway.
@@ -76,3 +78,13 @@ Cada push a `main` ejecuta la compilación automática. Si termina correctamente
 ## iOS
 
 La versión para iPhone está pendiente. Este proyecto actualmente contiene únicamente la aplicación Android; el enlace de iOS se publicará cuando exista una versión compilada, probada y distribuible.
+
+
+### Configuración de YouTube Data API
+
+1. Habilita YouTube Data API v3 en un proyecto de Google Cloud y crea una clave API.
+2. En GitHub abre Settings → Secrets and variables → Actions → New repository secret.
+3. Usa `YOUTUBE_API_KEY` como nombre y pega la clave como valor.
+4. Ejecuta nuevamente el workflow Android. Sin ese secreto, la aplicación compila, pero la búsqueda en YouTube mostrará un aviso de configuración pendiente.
+
+La API permite descubrir metadatos y enlaces; la reproducción se realiza en YouTube. La aplicación no descarga ni extrae audio.
