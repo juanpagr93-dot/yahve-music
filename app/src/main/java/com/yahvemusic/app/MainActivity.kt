@@ -1,0 +1,202 @@
+package com.yahvemusic.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Podcasts
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Ink = Color(0xFF090909)
+private val Panel = Color(0xFF171717)
+private val Gold = Color(0xFFD6B15E)
+private val Muted = Color(0xFFAAA7A0)
+private val Paper = Color(0xFFF7F3E9)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { YahveMusicApp() }
+    }
+}
+
+@Composable
+private fun YahveMusicApp() {
+    var selectedTab by remember { mutableIntStateOf(0) }
+    MaterialTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)
+                ) {
+                    Spacer(Modifier.height(26.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("YAHVÉ", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                            Text("M U S I C", color = Paper, fontSize = 10.sp, letterSpacing = 4.sp)
+                        }
+                        Text("♪", color = Gold, fontSize = 30.sp)
+                    }
+                    Spacer(Modifier.height(28.dp))
+                    when (selectedTab) {
+                        0 -> HomeScreen()
+                        1 -> ExploreScreen()
+                        2 -> LibraryScreen()
+                        else -> PodcastsScreen()
+                    }
+                }
+                MiniPlayer()
+                NavigationBar(containerColor = Panel, contentColor = Gold) {
+                    val items = listOf("Inicio", "Explorar", "Biblioteca", "Podcasts")
+                    val icons = listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Podcasts)
+                    items.forEachIndexed { index, label ->
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = { selectedTab = index },
+                            icon = { Icon(icons[index], contentDescription = label) },
+                            label = { Text(label, fontSize = 10.sp) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen() {
+    Text("MÚSICA QUE EDIFICA", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+    Spacer(Modifier.height(10.dp))
+    Text("Adora.\nConecta.\nPermanece.", color = Paper, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(22.dp))
+    Box(
+        modifier = Modifier.fillMaxWidth().height(170.dp).background(
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF3A2D16), Color(0xFF17130D))),
+            shape = RoundedCornerShape(22.dp)
+        ).padding(20.dp),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        Column {
+            Text("YAHVÉ MUSIC", color = Gold, fontSize = 11.sp, letterSpacing = 2.sp)
+            Text("Un espacio para\nadorar", color = Paper, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    Spacer(Modifier.height(25.dp))
+    SectionTitle("Explora por momento")
+    Spacer(Modifier.height(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        CategoryTile("Adoración", "Momentos íntimos", Modifier.weight(1f))
+        CategoryTile("Alabanza", "Celebra tu fe", Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(12.dp))
+    CategoryTile("Instrumental", "Música para orar y meditar", Modifier.fillMaxWidth())
+    Spacer(Modifier.height(18.dp))
+    Text("Tu próximo momento de adoración comienza aquí.", color = Muted, fontSize = 12.sp)
+}
+
+@Composable
+private fun ExploreScreen() {
+    SectionTitle("Explorar")
+    Spacer(Modifier.height(8.dp))
+    Text("Encuentra música por género, artista o estado de ánimo.", color = Muted)
+    Spacer(Modifier.height(20.dp))
+    listOf("Adoración contemporánea", "Alabanza congregacional", "Góspel", "Instrumental", "Música acústica", "Himnos").forEach {
+        CategoryTile(it, "Catálogo en preparación", Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun LibraryScreen() {
+    SectionTitle("Tu biblioteca")
+    Spacer(Modifier.height(8.dp))
+    Text("Aquí estarán tus favoritos y listas personales.", color = Muted)
+    Spacer(Modifier.height(18.dp))
+    CategoryTile("Favoritos", "Tus canciones guardadas", Modifier.fillMaxWidth())
+    Spacer(Modifier.height(10.dp))
+    CategoryTile("Mis listas", "Organiza tu música", Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun PodcastsScreen() {
+    SectionTitle("Podcasts")
+    Spacer(Modifier.height(8.dp))
+    Text("Enseñanza, reflexión y conversaciones centradas en la fe.", color = Muted)
+    Spacer(Modifier.height(18.dp))
+    CategoryTile("Fuentes RSS", "Integración pendiente", Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(title, color = Paper, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun CategoryTile(title: String, subtitle: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.background(Panel, RoundedCornerShape(15.dp)).padding(15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(42.dp).background(Color(0xFF302719), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = Gold)
+        }
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, color = Paper, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayer() {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(Color(0xFF211B10)).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).background(Color(0xFF44351B), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+            Text("Y", color = Gold, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text("YAHVÉ MUSIC", color = Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text("Selecciona contenido para comenzar", color = Muted, fontSize = 10.sp)
+        }
+        Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir", tint = Gold)
+    }
+}
