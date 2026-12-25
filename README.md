@@ -1,30 +1,49 @@
 # YAHVÉ MUSIC
 
-Aplicación Android de música y contenido cristiano en español.
+Aplicación Android cristiana en español. Proyecto original e independiente.
 
-## Estado
-Primera base del proyecto: configuración Android, Kotlin, Jetpack Compose e interfaz inicial navegable.
+## Estado actual — 0.2.0
+
+La aplicación está en fase de prototipo técnico. Incluye:
+
+- Base Android con Kotlin y Jetpack Compose.
+- Navegación visual entre Inicio, Explorar, Biblioteca y Podcasts.
+- Identidad visual negro, dorado y blanco.
+- Dependencias Media3 (ExoPlayer y MediaSession).
+- Servicio Android `PlaybackService` preparado para alojar la sesión de reproducción.
+- Flujo de integración continua en GitHub Actions para compilar un APK de depuración.
+
+**Importante:** la interfaz actual es demostrativa. El reproductor todavía no está conectado a controles de pantalla ni a un catálogo de audio. No hay canciones disponibles, descargas, persistencia de favoritos ni sincronización de cuenta. El servicio Media3 es la base técnica, no una función de reproducción ya terminada.
+
+## Requisitos
+
+- JDK 17
+- Android SDK 35
+- Gradle 8.9
+- Android Gradle Plugin 8.7.3
+
+## Compilar localmente
+
+```bash
+gradle assembleDebug
+```
+
+APK esperado: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Cada push a `main` y cada pull request ejecuta la compilación automática. El APK de depuración se publica como artefacto de GitHub Actions cuando el trabajo termina correctamente.
+
+## Próximas etapas
+
+1. Conectar la interfaz a `PlaybackService` mediante `MediaController`.
+2. Añadir un catálogo con proveedores que autoricen la reproducción y el uso de sus metadatos.
+3. Implementar podcasts RSS con gestión de errores y carga asíncrona.
+4. Guardar favoritos y listas con Room o DataStore.
+5. Añadir pruebas automatizadas, validar en dispositivo físico y preparar distribución.
 
 ## Identidad
+
 - Nombre: YAHVÉ MUSIC
-- Package: `com.yahvemusic.app`
-- Plataforma: Android
-- Interfaz: negro, dorado y blanco
-- Idioma: español
+- Application ID: `com.yahvemusic.app`
+- Idioma inicial: español
+- Diseño: negro, dorado y blanco
 - Publicidad: ninguna
-
-## Alcance previsto
-- Inicio y exploración de música cristiana.
-- Reproductor con controles y reproducción en segundo plano.
-- Biblioteca, favoritos y listas personales.
-- Podcasts mediante fuentes RSS.
-- Descargas únicamente cuando la fuente y sus licencias lo permitan.
-
-## Principios
-- Código original e independiente.
-- Integración únicamente con fuentes que permitan legalmente el acceso y la reproducción.
-- No se alojará ni distribuirá música protegida sin autorización.
-- Las funciones que aún no estén conectadas a un servicio real se identificarán como prototipo.
-
-## Desarrollo
-Abrir el proyecto en Android Studio con Android SDK 35 o superior instalado. Sincronizar Gradle y ejecutar la configuración `app` en un dispositivo o emulador Android.
