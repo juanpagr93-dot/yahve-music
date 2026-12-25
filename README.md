@@ -9,7 +9,7 @@ Aplicación Android cristiana en español. Proyecto original e independiente.
 
 Repositorio: https://github.com/juanpagr93-dot/yahve-music
 
-## Estado actual — 0.9.0
+## Estado actual — 1.1.0 (catálogo ampliado)
 
 La aplicación está en fase de desarrollo. Incluye:
 
@@ -25,7 +25,8 @@ La aplicación está en fase de desarrollo. Incluye:
 - Búsqueda de referencias bíblicas y accesos rápidos a lecturas sugeridas.
 - Motor Media3 (ExoPlayer) y servicio Android MediaSession.
 - Interfaz conectada al servicio mediante MediaController.
-- Lector de feeds RSS de podcasts: permite introducir una URL, consultar episodios y mostrar los que publican un enlace directo de audio.
+- Buscador de podcasts mediante el directorio público de Apple Podcasts: consulta programas, autores, portadas y feeds RSS disponibles.
+- Lector de feeds RSS de podcasts: permite seleccionar un feed encontrado o introducir una URL, consultar episodios y mostrar los que publican un enlace directo de audio.
 - Reproducción de episodios RSS mediante ExoPlayer cuando el enlace de audio es accesible y compatible.
 - Favoritos de episodios guardados localmente con SharedPreferences; permanecen al cerrar la aplicación.
 - Biblioteca que muestra los episodios favoritos y permite reproducirlos o quitarlos.
