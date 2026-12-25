@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -193,11 +195,15 @@ private fun YahveMusicApp(
                 ) {
                     Spacer(Modifier.height(26.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_yahve_music),
+                            contentDescription = "Logotipo de YAHVÉ MUSIC",
+                            modifier = Modifier.size(58.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f).padding(start = 13.dp)) {
                             Text("YAHVÉ", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
                             Text("M U S I C", color = Paper, fontSize = 10.sp, letterSpacing = 4.sp)
                         }
-                        Text("♪", color = Gold, fontSize = 30.sp)
                     }
                     Spacer(Modifier.height(28.dp))
                     when (selectedTab) {
