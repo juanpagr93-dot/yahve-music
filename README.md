@@ -9,7 +9,7 @@ Aplicación Android cristiana en español. Proyecto original e independiente.
 
 Repositorio: https://github.com/juanpagr93-dot/yahve-music
 
-## Estado actual — 0.9.0
+## Estado actual — 1.0.0 (catálogo ampliado en desarrollo)
 
 La aplicación está en fase de desarrollo. Incluye:
 
