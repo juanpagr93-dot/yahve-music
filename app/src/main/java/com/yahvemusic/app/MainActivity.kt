@@ -207,7 +207,11 @@ private fun YahveMusicApp(
                     }
                     Spacer(Modifier.height(28.dp))
                     when (selectedTab) {
-                        0 -> HomeScreen()
+                        0 -> HomeScreen(
+                            favorites = favoriteEpisodes,
+                            onPlayEpisode = onPlayEpisode,
+                            onToggleFavorite = onToggleFavorite
+                        )
                         1 -> ExploreScreen(
                             onPlayEpisode = onPlayEpisode,
                             favorites = favoriteEpisodes,
@@ -255,9 +259,46 @@ private fun YahveMusicApp(
 }
 
 @Composable
-private fun HomeScreen() {
+private fun HomeScreen(
+    favorites: List<PodcastEpisode>,
+    onPlayEpisode: (PodcastEpisode) -> Unit,
+    onToggleFavorite: (PodcastEpisode) -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var featuredMusic by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
+    var featuredPodcasts by remember { mutableStateOf<List<PodcastDirectoryEntry>>(emptyList()) }
+    var musicStatus by remember { mutableStateOf("Preparando recomendaciones musicales…") }
+    var podcastStatus by remember { mutableStateOf("Buscando podcasts para ti…") }
+    var recommendationsLoading by remember { mutableStateOf(false) }
+    var refreshRecommendations by remember { mutableIntStateOf(0) }
+    val musicRepository = remember { OpenMusicCatalogRepository() }
+    val podcastRepository = remember { PodcastDirectoryRepository() }
+
+    LaunchedEffect(refreshRecommendations) {
+        recommendationsLoading = true
+        musicStatus = "Buscando música con licencia abierta…"
+        podcastStatus = "Consultando podcasts disponibles…"
+        kotlinx.coroutines.coroutineScope {
+            launch {
+                try {
+                    featuredMusic = musicRepository.search("gospel worship")
+                    musicStatus = if (featuredMusic.isEmpty()) "No hay música disponible en este momento. Prueba Explorar." else "${featuredMusic.size} recomendaciones musicales"
+                } catch (_: Exception) {
+                    musicStatus = "No se pudo cargar la música. Intenta actualizar."
+                }
+            }
+            launch {
+                try {
+                    featuredPodcasts = podcastRepository.search("podcast cristiano español").take(8)
+                    podcastStatus = if (featuredPodcasts.isEmpty()) "No encontramos podcasts en este momento." else "${featuredPodcasts.size} podcasts recomendados"
+                } catch (_: Exception) {
+                    podcastStatus = "No se pudieron cargar los podcasts. Intenta actualizar."
+                }
+            }
+        }
+        recommendationsLoading = false
+    }
     var updateStatus by remember { mutableStateOf("Comprobando actualizaciones…") }
     var updateUrl by remember { mutableStateOf<String?>(null) }
     var latestVersion by remember { mutableStateOf<String?>(null) }
@@ -322,6 +363,71 @@ private fun HomeScreen() {
     CategoryTile("Instrumental", "Música para orar y meditar", Modifier.fillMaxWidth())
     Spacer(Modifier.height(18.dp))
     Text("Tu próximo momento de adoración comienza aquí.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(22.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            SectionTitle("Recomendado para ti")
+            Text("Música y podcasts seleccionados automáticamente", color = Muted, fontSize = 11.sp)
+        }
+        Button(
+            onClick = { refreshRecommendations++ },
+            enabled = !recommendationsLoading,
+            colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Gold),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 7.dp)
+        ) {
+            if (recommendationsLoading) CircularProgressIndicator(modifier = Modifier.size(15.dp), color = Gold, strokeWidth = 2.dp)
+            else Text("Actualizar", fontSize = 11.sp)
+        }
+    }
+    Spacer(Modifier.height(15.dp))
+    SectionTitle("Música para escuchar")
+    Spacer(Modifier.height(5.dp))
+    Text(musicStatus, color = Muted, fontSize = 10.sp)
+    if (featuredMusic.isNotEmpty()) {
+        featuredMusic.take(5).forEach { track ->
+            Spacer(Modifier.height(8.dp))
+            PodcastEpisodeTile(
+                episode = track,
+                isFavorite = favorites.any { it.audioUrl == track.audioUrl },
+                onClick = { onPlayEpisode(track) },
+                onToggleFavorite = { onToggleFavorite(track) }
+            )
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    SectionTitle("Podcasts recomendados")
+    Spacer(Modifier.height(5.dp))
+    Text(podcastStatus, color = Muted, fontSize = 10.sp)
+    featuredPodcasts.forEach { podcast ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                .background(Panel, RoundedCornerShape(13.dp)).padding(9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (podcast.artworkUrl.isNotBlank()) {
+                AsyncImage(
+                    model = podcast.artworkUrl,
+                    contentDescription = "Portada de ${podcast.title}",
+                    modifier = Modifier.size(58.dp)
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(podcast.title, color = Paper, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                Text(podcast.author, color = Muted, fontSize = 10.sp, maxLines = 1)
+            }
+            Button(
+                onClick = {
+                    val target = podcast.storeUrl.ifBlank { podcast.feedUrl }
+                    if (target.isNotBlank()) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))
+                },
+                enabled = podcast.storeUrl.isNotBlank() || podcast.feedUrl.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+            ) { Text("Abrir", fontSize = 10.sp) }
+        }
+    }
+    Spacer(Modifier.height(7.dp))
+    Text("La música procede de Internet Archive y se filtra por licencias abiertas compatibles. Los podcasts se consultan en el directorio de Apple Podcasts y se abren en su fuente oficial.", color = Muted, fontSize = 10.sp)
     Spacer(Modifier.height(22.dp))
     SectionTitle("Actualizaciones")
     Spacer(Modifier.height(7.dp))
