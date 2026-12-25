@@ -217,6 +217,7 @@ private fun YahveMusicApp(
                             favorites = favoriteEpisodes,
                             onToggleFavorite = onToggleFavorite
                         )
+                        4 -> YouTubeScreen()
                         else -> BibleScreen()
                     }
                 }
@@ -226,8 +227,8 @@ private fun YahveMusicApp(
                     onPlayPause = onPlayPause
                 )
                 NavigationBar(containerColor = Panel, contentColor = Gold) {
-                    val items = listOf("Inicio", "Explorar", "Biblioteca", "Podcasts", "Biblia")
-                    val icons = listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Podcasts, Icons.Default.MenuBook)
+                    val items = listOf("Inicio", "Explorar", "Biblioteca", "Podcasts", "YouTube", "Biblia")
+                    val icons = listOf(Icons.Default.Home, Icons.Default.Search, Icons.Default.LibraryMusic, Icons.Default.Podcasts, Icons.Default.PlayArrow, Icons.Default.MenuBook)
                     items.forEachIndexed { index, label ->
                         NavigationBarItem(
                             selected = selectedTab == index,
@@ -397,6 +398,99 @@ private fun LibraryScreen(
             )
         }
     }
+}
+
+
+@Composable
+private fun YouTubeScreen() {
+    val context = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var contentType by remember { mutableStateOf("Música cristiana") }
+
+    fun searchYouTube(search: String) {
+        val url = "https://www.youtube.com/results?search_query=" + Uri.encode(search)
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
+
+    SectionTitle("YouTube")
+    Spacer(Modifier.height(8.dp))
+    Text("Descubre canciones, ministerios y podcasts cristianos. El contenido se consulta y reproduce desde YouTube.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { contentType = "Música cristiana" },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (contentType == "Música cristiana") Gold else Panel,
+                contentColor = if (contentType == "Música cristiana") Ink else Paper
+            ),
+            modifier = Modifier.weight(1f)
+        ) { Text("Canciones") }
+        Button(
+            onClick = { contentType = "Podcasts cristianos" },
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (contentType == "Podcasts cristianos") Gold else Panel,
+                contentColor = if (contentType == "Podcasts cristianos") Ink else Paper
+            ),
+            modifier = Modifier.weight(1f)
+        ) { Text("Podcasts") }
+    }
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = query,
+        onValueChange = { query = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(if (contentType == "Música cristiana") "Canción, artista o grupo" else "Podcast, predicador o tema") },
+        placeholder = { Text(if (contentType == "Música cristiana") "Ej. Marcos Witt, adoración..." else "Ej. estudio bíblico, teología...") },
+        singleLine = true
+    )
+    Spacer(Modifier.height(8.dp))
+    Button(
+        onClick = { searchYouTube("$contentType $query") },
+        enabled = query.isNotBlank(),
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+    ) { Text("Buscar en YouTube") }
+    Spacer(Modifier.height(18.dp))
+    SectionTitle(if (contentType == "Música cristiana") "Sugerencias de canciones" else "Sugerencias de podcasts")
+    Spacer(Modifier.height(8.dp))
+    val suggestions = if (contentType == "Música cristiana") {
+        listOf(
+            "Alabanza y adoración cristiana",
+            "Música cristiana contemporánea",
+            "Adoración acústica en español",
+            "Himnos cristianos tradicionales",
+            "Música instrumental para orar",
+            "Marcos Witt canciones en vivo",
+            "Miel San Marcos adoración",
+            "Generación 12 worship"
+        )
+    } else {
+        listOf(
+            "Podcast cristiano en español",
+            "Estudios bíblicos expositivos",
+            "Teología bíblica y doctrina",
+            "Predicaciones cristianas completas",
+            "Historia de la iglesia cristiana",
+            "Apologética cristiana",
+            "Conversaciones sobre fe y cultura",
+            "Devocionales cristianos"
+        )
+    }
+    suggestions.forEach { suggestion ->
+        Button(
+            onClick = { searchYouTube(suggestion) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Paper)
+        ) {
+            Text(suggestion, modifier = Modifier.fillMaxWidth())
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "YAHVÉ MUSIC no extrae ni descarga audio de YouTube. Las búsquedas y la reproducción se realizan mediante los servicios oficiales de YouTube y respetan sus restricciones.",
+        color = Muted,
+        fontSize = 10.sp
+    )
 }
 
 @Composable
