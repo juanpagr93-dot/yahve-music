@@ -9,13 +9,16 @@ Aplicación Android cristiana en español. Proyecto original e independiente.
 
 Repositorio: https://github.com/juanpagr93-dot/yahve-music
 
-## Estado actual — 0.7.0
+## Estado actual — 0.8.0
 
 La aplicación está en fase de desarrollo. Incluye:
 
 - Base Android con Kotlin y Jetpack Compose.
 - Interfaz en español con identidad visual negro, dorado y blanco.
-- Navegación entre Inicio, Explorar, Biblioteca, Podcasts y Biblia.
+- Navegación entre Inicio, Explorar, Biblioteca, Podcasts, YouTube y Biblia.
+- Sección YouTube para descubrir canciones cristianas y podcasts mediante búsquedas externas.
+- Sugerencias temáticas de adoración, alabanza, himnos, estudios bíblicos, teología y predicaciones.
+- Apertura de resultados en la aplicación o sitio oficial de YouTube; no extrae ni descarga audio protegido.
 - Sección Biblia con consulta de pasajes en Reina-Valera 1960 (RVR1960), mediante Bible Gateway.
 - Búsqueda de referencias bíblicas y accesos rápidos a lecturas sugeridas.
 - Motor Media3 (ExoPlayer) y servicio Android MediaSession.
