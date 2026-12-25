@@ -2,7 +2,7 @@
 
 Aplicación Android cristiana en español. Proyecto original e independiente.
 
-## Estado actual — 0.3.0
+## Estado actual — 0.4.0
 
 La aplicación está en fase de desarrollo. Incluye:
 
@@ -13,13 +13,15 @@ La aplicación está en fase de desarrollo. Incluye:
 - Interfaz conectada al servicio mediante MediaController.
 - Lector de feeds RSS de podcasts: permite introducir una URL, consultar episodios y mostrar los que publican un enlace directo de audio.
 - Reproducción de episodios RSS mediante ExoPlayer cuando el enlace de audio es accesible y compatible.
+- Favoritos de episodios guardados localmente con SharedPreferences; permanecen al cerrar la aplicación.
+- Biblioteca que muestra los episodios favoritos y permite reproducirlos o quitarlos.
 - GitHub Actions configurado para compilar un APK de depuración y publicarlo como artefacto.
 
 ## Límites actuales
 
 - No incluye todavía un catálogo musical propio ni un proveedor de música integrado.
 - La sección Explorar y la Biblioteca siguen siendo demostrativas.
-- Los favoritos, listas personales, descargas y sincronización de cuenta están pendientes.
+- Las listas de reproducción personalizadas, descargas y sincronización de cuenta están pendientes.
 - La reproducción depende de que el feed RSS y el servidor permitan el acceso directo al audio. La aplicación no descarga ni desbloquea contenido protegido.
 - La compilación y las pruebas en un dispositivo Android deben confirmarse en cada versión.
 
