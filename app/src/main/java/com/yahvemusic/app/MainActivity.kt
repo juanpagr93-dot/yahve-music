@@ -30,12 +30,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,11 +47,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.Executor
+import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF090909)
 private val Panel = Color(0xFF171717)
@@ -74,6 +80,22 @@ class MainActivity : ComponentActivity() {
                     val player = mediaController
                     if (player != null && player.mediaItemCount > 0) {
                         if (player.isPlaying) player.pause() else player.play()
+                    }
+                },
+                onPlayEpisode = { episode ->
+                    mediaController?.let { controller ->
+                        val item = MediaItem.Builder()
+                            .setUri(episode.audioUrl)
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setTitle(episode.title)
+                                    .setArtist("YAHVÉ MUSIC · Podcasts")
+                                    .build()
+                            )
+                            .build()
+                        controller.setMediaItem(item)
+                        controller.prepare()
+                        controller.play()
                     }
                 }
             )
@@ -118,7 +140,8 @@ class MainActivity : ComponentActivity() {
 private fun YahveMusicApp(
     player: Player?,
     playbackState: String,
-    onPlayPause: () -> Unit
+    onPlayPause: () -> Unit,
+    onPlayEpisode: (PodcastEpisode) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     MaterialTheme {
@@ -140,7 +163,7 @@ private fun YahveMusicApp(
                         0 -> HomeScreen()
                         1 -> ExploreScreen()
                         2 -> LibraryScreen()
-                        else -> PodcastsScreen()
+                        else -> PodcastsScreen(onPlayEpisode)
                     }
                 }
                 MiniPlayer(
@@ -220,12 +243,94 @@ private fun LibraryScreen() {
 }
 
 @Composable
-private fun PodcastsScreen() {
+private fun PodcastsScreen(onPlayEpisode: (PodcastEpisode) -> Unit) {
+    var feedUrl by remember { mutableStateOf("") }
+    var feedTitle by remember { mutableStateOf("Podcasts") }
+    var episodes by remember { mutableStateOf<List<PodcastEpisode>>(emptyList()) }
+    var status by remember { mutableStateOf("Pega la dirección RSS de un podcast para consultar sus episodios.") }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val repository = remember { PodcastRepository() }
+
     SectionTitle("Podcasts")
     Spacer(Modifier.height(8.dp))
-    Text("Enseñanza, reflexión y conversaciones centradas en la fe.", color = Muted)
-    Spacer(Modifier.height(18.dp))
-    CategoryTile("Fuentes RSS", "Integración pendiente", Modifier.fillMaxWidth())
+    Text("Agrega una fuente RSS. Solo aparecerán episodios que incluyan un enlace directo de audio.", color = Muted, fontSize = 12.sp)
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = feedUrl,
+        onValueChange = { feedUrl = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("URL del feed RSS") },
+        placeholder = { Text("https://sitio.com/podcast.xml") },
+        singleLine = true
+    )
+    Spacer(Modifier.height(8.dp))
+    Button(
+        onClick = {
+            scope.launch {
+                loading = true
+                status = "Consultando fuente RSS…"
+                episodes = emptyList()
+                try {
+                    val feed = repository.load(feedUrl)
+                    feedTitle = feed.title
+                    episodes = feed.episodes
+                    status = if (feed.episodes.isEmpty()) {
+                        "La fuente se leyó, pero no contiene episodios con audio compatible."
+                    } else {
+                        "Se encontraron ${feed.episodes.size} episodios con audio."
+                    }
+                } catch (error: Exception) {
+                    status = error.message ?: "No se pudo leer esta fuente RSS."
+                } finally {
+                    loading = false
+                }
+            }
+        },
+        enabled = feedUrl.isNotBlank() && !loading,
+        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+    ) {
+        if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        else Text("Cargar episodios")
+    }
+    Spacer(Modifier.height(10.dp))
+    Text(status, color = Muted, fontSize = 11.sp)
+    if (episodes.isNotEmpty()) {
+        Spacer(Modifier.height(14.dp))
+        SectionTitle(feedTitle)
+        episodes.forEach { episode ->
+            Spacer(Modifier.height(9.dp))
+            PodcastEpisodeTile(episode = episode, onClick = { onPlayEpisode(episode) })
+        }
+    }
+}
+
+@Composable
+private fun PodcastEpisodeTile(episode: PodcastEpisode, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Panel, RoundedCornerShape(15.dp))
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(episode.title, color = Paper, fontWeight = FontWeight.SemiBold)
+            if (episode.publishedAt.isNotBlank()) {
+                Text(episode.publishedAt, color = Muted, fontSize = 10.sp)
+            }
+            if (episode.description.isNotBlank()) {
+                Text(episode.description.take(130), color = Muted, fontSize = 11.sp, maxLines = 2)
+            }
+        }
+        Button(
+            onClick = onClick,
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(8.dp)
+        ) {
+            Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir episodio")
+        }
+    }
 }
 
 @Composable
