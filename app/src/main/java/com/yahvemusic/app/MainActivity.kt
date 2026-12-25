@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -405,92 +407,84 @@ private fun LibraryScreen(
 private fun YouTubeScreen() {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    var contentType by remember { mutableStateOf("Música cristiana") }
+    var contentType by remember { mutableStateOf("music") }
+    var results by remember { mutableStateOf<List<YouTubeVideo>>(emptyList()) }
+    var status by remember { mutableStateOf("Explora canciones y podcasts cristianos desde YouTube.") }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val repository = remember { YouTubeRepository(BuildConfig.YOUTUBE_API_KEY) }
 
-    fun searchYouTube(search: String) {
-        val url = "https://www.youtube.com/results?search_query=" + Uri.encode(search)
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    fun openVideo(video: YouTubeVideo) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${video.videoId}"))
+        context.startActivity(intent)
     }
 
     SectionTitle("YouTube")
     Spacer(Modifier.height(8.dp))
-    Text("Descubre canciones, ministerios y podcasts cristianos. El contenido se consulta y reproduce desde YouTube.", color = Muted, fontSize = 12.sp)
-    Spacer(Modifier.height(14.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = { contentType = "Música cristiana" },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (contentType == "Música cristiana") Gold else Panel,
-                contentColor = if (contentType == "Música cristiana") Ink else Paper
-            ),
-            modifier = Modifier.weight(1f)
-        ) { Text("Canciones") }
-        Button(
-            onClick = { contentType = "Podcasts cristianos" },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (contentType == "Podcasts cristianos") Gold else Panel,
-                contentColor = if (contentType == "Podcasts cristianos") Ink else Paper
-            ),
-            modifier = Modifier.weight(1f)
-        ) { Text("Podcasts") }
-    }
+    Text("Descubre contenido con resultados reales de YouTube. La reproducción se realiza en el servicio oficial.", color = Muted, fontSize = 12.sp)
     Spacer(Modifier.height(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = { contentType = "music"; results = emptyList() },
+            colors = ButtonDefaults.buttonColors(containerColor = if (contentType == "music") Gold else Panel, contentColor = if (contentType == "music") Ink else Paper),
+            modifier = Modifier.weight(1f)) { Text("Canciones") }
+        Button(onClick = { contentType = "podcast"; results = emptyList() },
+            colors = ButtonDefaults.buttonColors(containerColor = if (contentType == "podcast") Gold else Panel, contentColor = if (contentType == "podcast") Ink else Paper),
+            modifier = Modifier.weight(1f)) { Text("Podcasts") }
+    }
+    Spacer(Modifier.height(10.dp))
     OutlinedTextField(
-        value = query,
-        onValueChange = { query = it },
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(if (contentType == "Música cristiana") "Canción, artista o grupo" else "Podcast, predicador o tema") },
-        placeholder = { Text(if (contentType == "Música cristiana") "Ej. Marcos Witt, adoración..." else "Ej. estudio bíblico, teología...") },
+        value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+        label = { Text(if (contentType == "music") "Canción, artista o grupo" else "Podcast, predicador o tema") },
+        placeholder = { Text(if (contentType == "music") "Ej. Marcos Witt, adoración..." else "Ej. teología bíblica...") },
         singleLine = true
     )
     Spacer(Modifier.height(8.dp))
     Button(
-        onClick = { searchYouTube("$contentType $query") },
-        enabled = query.isNotBlank(),
+        onClick = {
+            scope.launch {
+                loading = true
+                status = "Buscando en YouTube…"
+                results = emptyList()
+                try {
+                    results = repository.search(query.ifBlank { if (contentType == "music") "música cristiana adoración" else "podcast cristiano español" }, contentType)
+                    status = if (results.isEmpty()) "No se encontraron resultados." else "${results.size} resultados encontrados."
+                } catch (error: Exception) {
+                    status = error.message ?: "No se pudo consultar YouTube."
+                } finally { loading = false }
+            }
+        },
+        enabled = !loading,
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
-    ) { Text("Buscar en YouTube") }
-    Spacer(Modifier.height(18.dp))
-    SectionTitle(if (contentType == "Música cristiana") "Sugerencias de canciones" else "Sugerencias de podcasts")
-    Spacer(Modifier.height(8.dp))
-    val suggestions = if (contentType == "Música cristiana") {
-        listOf(
-            "Alabanza y adoración cristiana",
-            "Música cristiana contemporánea",
-            "Adoración acústica en español",
-            "Himnos cristianos tradicionales",
-            "Música instrumental para orar",
-            "Marcos Witt canciones en vivo",
-            "Miel San Marcos adoración",
-            "Generación 12 worship"
-        )
-    } else {
-        listOf(
-            "Podcast cristiano en español",
-            "Estudios bíblicos expositivos",
-            "Teología bíblica y doctrina",
-            "Predicaciones cristianas completas",
-            "Historia de la iglesia cristiana",
-            "Apologética cristiana",
-            "Conversaciones sobre fe y cultura",
-            "Devocionales cristianos"
-        )
+    ) {
+        if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+        else Text("Buscar contenido")
     }
-    suggestions.forEach { suggestion ->
-        Button(
-            onClick = { searchYouTube(suggestion) },
-            modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Paper)
-        ) {
-            Text(suggestion, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(8.dp))
+    Text(status, color = Muted, fontSize = 11.sp)
+    if (results.isNotEmpty()) {
+        Spacer(Modifier.height(10.dp))
+        results.forEach { video ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                    .background(Panel, RoundedCornerShape(13.dp))
+                    .clickable { openVideo(video) }.padding(9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AsyncImage(model = video.thumbnailUrl, contentDescription = "Miniatura de ${video.title}",
+                    modifier = Modifier.size(width = 112.dp, height = 72.dp))
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(video.title, color = Paper, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2)
+                    Spacer(Modifier.height(4.dp))
+                    Text(video.channelTitle, color = Gold, fontSize = 10.sp, maxLines = 1)
+                    Text(video.publishedAt, color = Muted, fontSize = 9.sp)
+                }
+                Icon(Icons.Default.PlayArrow, contentDescription = "Abrir en YouTube", tint = Gold)
+            }
         }
     }
-    Spacer(Modifier.height(8.dp))
-    Text(
-        "YAHVÉ MUSIC no extrae ni descarga audio de YouTube. Las búsquedas y la reproducción se realizan mediante los servicios oficiales de YouTube y respetan sus restricciones.",
-        color = Muted,
-        fontSize = 10.sp
-    )
+    Spacer(Modifier.height(6.dp))
+    Text("Los resultados usan YouTube Data API. YAHVÉ MUSIC no descarga ni extrae el audio.", color = Muted, fontSize = 10.sp)
 }
 
 @Composable
