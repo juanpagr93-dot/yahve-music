@@ -68,14 +68,18 @@ class MainActivity : ComponentActivity() {
     private var mediaController by mutableStateOf<MediaController?>(null)
     private var playbackState by mutableStateOf("Conecta una fuente autorizada para reproducir")
     private lateinit var favoritesStore: FavoritesStore
+    private lateinit var playlistsStore: PlaylistsStore
     private var favoriteEpisodes by mutableStateOf<List<PodcastEpisode>>(emptyList())
+    private var playlists by mutableStateOf<List<MusicPlaylist>>(emptyList())
 
     private val mainExecutor = Executor { command -> runOnUiThread(command) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         favoritesStore = FavoritesStore(applicationContext)
+        playlistsStore = PlaylistsStore(applicationContext)
         favoriteEpisodes = favoritesStore.getAll()
+        playlists = playlistsStore.getAll()
         connectPlaybackService()
         setContent {
             YahveMusicApp(
@@ -88,6 +92,18 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 favoriteEpisodes = favoriteEpisodes,
+                playlists = playlists,
+                onCreatePlaylist = { name -> playlists = playlistsStore.create(name) },
+                onAddFavoritesToPlaylist = { id -> playlists = playlistsStore.addEpisodes(id, favoriteEpisodes) },
+                onDeletePlaylist = { id -> playlists = playlistsStore.delete(id) },
+                onPlayPlaylist = { playlist -> playlist.episodes.firstOrNull()?.let { episode ->
+                    mediaController?.let { controller ->
+                        val item = MediaItem.Builder().setUri(episode.audioUrl)
+                            .setMediaMetadata(MediaMetadata.Builder().setTitle(episode.title)
+                                .setArtist("YAHVÉ MUSIC · " + playlist.name).build()).build()
+                        controller.setMediaItem(item); controller.prepare(); controller.play()
+                    }
+                } },
                 onToggleFavorite = { episode ->
                     favoriteEpisodes = favoritesStore.toggle(episode)
                 },
@@ -152,6 +168,11 @@ private fun YahveMusicApp(
     onPlayPause: () -> Unit,
     onPlayEpisode: (PodcastEpisode) -> Unit,
     favoriteEpisodes: List<PodcastEpisode>,
+    playlists: List<MusicPlaylist>,
+    onCreatePlaylist: (String) -> Unit,
+    onAddFavoritesToPlaylist: (String) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+    onPlayPlaylist: (MusicPlaylist) -> Unit,
     onToggleFavorite: (PodcastEpisode) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -175,6 +196,11 @@ private fun YahveMusicApp(
                         1 -> ExploreScreen()
                         2 -> LibraryScreen(
                             favorites = favoriteEpisodes,
+                            playlists = playlists,
+                            onCreatePlaylist = onCreatePlaylist,
+                            onAddFavoritesToPlaylist = onAddFavoritesToPlaylist,
+                            onDeletePlaylist = onDeletePlaylist,
+                            onPlayPlaylist = onPlayPlaylist,
                             onPlayEpisode = onPlayEpisode,
                             onRemoveFavorite = onToggleFavorite
                         )
@@ -253,13 +279,42 @@ private fun ExploreScreen() {
 @Composable
 private fun LibraryScreen(
     favorites: List<PodcastEpisode>,
+    playlists: List<MusicPlaylist>,
+    onCreatePlaylist: (String) -> Unit,
+    onAddFavoritesToPlaylist: (String) -> Unit,
+    onDeletePlaylist: (String) -> Unit,
+    onPlayPlaylist: (MusicPlaylist) -> Unit,
     onPlayEpisode: (PodcastEpisode) -> Unit,
     onRemoveFavorite: (PodcastEpisode) -> Unit
 ) {
+    var playlistName by remember { mutableStateOf("") }
     SectionTitle("Tu biblioteca")
     Spacer(Modifier.height(8.dp))
     Text("Tus episodios favoritos se guardan en este dispositivo.", color = Muted)
     Spacer(Modifier.height(18.dp))
+    SectionTitle("Listas de reproducción · " + playlists.size)
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(value = playlistName, onValueChange = { playlistName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Nombre de la nueva lista") }, singleLine = true)
+    Spacer(Modifier.height(7.dp))
+    Button(onClick = { onCreatePlaylist(playlistName); playlistName = "" }, enabled = playlistName.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("Crear lista") }
+    if (playlists.isEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        Text("Crea tu primera lista para organizar tus episodios.", color = Muted, fontSize = 12.sp)
+    } else {
+        playlists.forEach { playlist ->
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(playlist.name, color = Paper, fontWeight = FontWeight.SemiBold)
+                    Text("${playlist.episodes.size} episodios", color = Muted, fontSize = 11.sp)
+                }
+                Button(onClick = { onAddFavoritesToPlaylist(playlist.id) }, enabled = favorites.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("Añadir favoritos") }
+                Button(onClick = { onPlayPlaylist(playlist) }, enabled = playlist.episodes.isNotEmpty(), colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Gold)) { Icon(Icons.Default.PlayArrow, contentDescription = "Reproducir lista") }
+                Button(onClick = { onDeletePlaylist(playlist.id) }, colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = Muted)) { Text("×") }
+            }
+        }
+    }
+    Spacer(Modifier.height(20.dp))
     SectionTitle("Favoritos · " + favorites.size)
     if (favorites.isEmpty()) {
         Spacer(Modifier.height(12.dp))
